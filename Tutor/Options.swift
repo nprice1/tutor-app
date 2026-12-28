@@ -233,7 +233,10 @@ class Options: ObservableObject {
     )
     @Published var quizPrompt: Prompt = Prompt(
         answer: """
-        {{.Answer}}
+        My answer to your last question is: {{.Answer}}
+
+        Grade this answer against your last question. Provide feedback and the correct answer if needed (in {{.NativeLanguage}}), 
+        then ask the next quiz question in {{.NativeLanguage}} following the original rules. Do not have a general conversation — stay in quiz format.
         """,
         initialize: """
         Create a quiz to help me practice speaking {{.LearningLanguage}}. The questions and all correctsions should be provided in {{.NativeLanguage}}.
@@ -314,7 +317,7 @@ class Options: ObservableObject {
     ```
     {
         \"word\": \"<The word in {{.LearningLanguage}} goes here>\",
-        \"reading\": \"<The word written in hiragana goes here>\",
+        \"reading\": \"<If learning Japanese, the word written in hiragana goes here. Otherwise leave this empty.>\",
         \"definition\": \"<The {{.NativeLanguage}} definition of the word goes here>\"
     }
     ```

@@ -78,8 +78,8 @@ class ConversationBot: ChatBot {
     }
     
     private func replaceVariables(prompt: String, answer: String?) -> String {
-        return prompt.replacingOccurrences(of: "{{.LearningLanguage}", with: self.options.learningLanguage.label)
-                     .replacingOccurrences(of: "{{.NativeLanguage}", with: self.options.nativeLanguage.label)
+        return prompt.replacingOccurrences(of: "{{.LearningLanguage}}", with: self.options.learningLanguage.label)
+                     .replacingOccurrences(of: "{{.NativeLanguage}}", with: self.options.nativeLanguage.label)
                      .replacingOccurrences(of: "{{.Level}}", with: self.options.level)
                      .replacingOccurrences(of: "{{.Answer}}", with: answer ?? "")
                      .replacingOccurrences(of: "{{.Setup}}", with: setup ?? "")

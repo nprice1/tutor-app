@@ -70,7 +70,7 @@ class TranslationBot: ChatBot {
     private func replaceVariables(prompt: String) -> String {
         let fromLanguage = self.type == .nativeToLearning ? self.options.nativeLanguage.label : self.options.learningLanguage.label
         let toLanguage = self.type == .nativeToLearning ? self.options.learningLanguage.label : self.options.nativeLanguage.label
-        return prompt.replacingOccurrences(of: "{{.FromLanguage}", with: fromLanguage)
+        return prompt.replacingOccurrences(of: "{{.FromLanguage}}", with: fromLanguage)
                      .replacingOccurrences(of: "{{.ToLanguage}}", with: toLanguage)
                      .replacingOccurrences(of: "{{.Level}}", with: self.options.level)
     }

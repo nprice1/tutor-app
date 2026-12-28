@@ -60,7 +60,7 @@ class ListeningPracticeBot: ChatBot {
     }
     
     private func replaceVariables(prompt: String) -> String {
-        return prompt.replacingOccurrences(of: "{{.NativeLanguage}", with: self.options.nativeLanguage.label)
+        return prompt.replacingOccurrences(of: "{{.NativeLanguage}}", with: self.options.nativeLanguage.label)
                      .replacingOccurrences(of: "{{.LearningLanguage}}", with: self.options.learningLanguage.label)
                      .replacingOccurrences(of: "{{.Level}}", with: self.options.level)
     }
