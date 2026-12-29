@@ -1,80 +1,183 @@
 import SwiftOpenAI
 import Foundation
 
-class ConversationBot: ChatBot {
+typealias ConversationResponseProvider = (
+    [ChatCompletionParameters.Message],
+    ResponseFormat
+) async throws -> String
+
+class ConversationBot: ConversationFeedbackReporting {
     
     private let options: Options
+    private let responseProvider: ConversationResponseProvider
+    private let recentScenarioStore: RecentConversationScenarioStore
     
     private var history: [ChatCompletionParameters.Message]
-    private var setup: String?
-    private var persona: String?
+    private var scenario: ConversationScenario?
     private var lastTutorMessage: String?
+    var onFeedback: ((ConversationFeedback) -> Void)?
     
-    init(options: Options) {
+    init(
+        options: Options,
+        responseProvider: @escaping ConversationResponseProvider = { messages, responseFormat in
+            try await ChatGptClient.client.getRawResponse(
+                messages: messages,
+                responseFormat: responseFormat
+            )
+        },
+        recentScenarioStore: RecentConversationScenarioStore = RecentConversationScenarioStore()
+    ) {
         self.options = options
+        self.responseProvider = responseProvider
+        self.recentScenarioStore = recentScenarioStore
         self.history = []
     }
     
     public func getInitialPrompt() async throws -> [ChatBotMessage]? {
-        let systemPrompt = replaceVariables(prompt: self.options.conversationPrompt.system)
-        let initPrompt = replaceVariables(prompt: self.options.conversationPrompt.initialize ?? "")
-        self.history = [
-            .init(role: .system, content: .text(systemPrompt)),
-            .init(role: .user, content: .text(initPrompt)),
+        guard let destination = options.resolvedConversationDestination else {
+            throw ConversationScenarioError.destinationUnavailable
+        }
+
+        let scenarioRequest = ConversationPromptBuilder.scenarioRequest(
+            setting: options.conversationSetting,
+            destination: destination,
+            learningLanguage: options.learningLanguage.label,
+            nativeLanguage: options.nativeLanguage.label,
+            level: options.level,
+            recentScenarios: recentScenarioStore.recentScenarios
+        )
+        let generationMessages = [
+            ChatCompletionParameters.Message(
+                role: .system,
+                content: .text(ConversationPromptBuilder.scenarioSystemPrompt)
+            ),
+            ChatCompletionParameters.Message(role: .user, content: .text(scenarioRequest))
         ]
-        guard let response = try await getConversationTopicResponse() else { return nil }
-        self.setup = response.setup
-        self.persona = response.persona
-        self.lastTutorMessage = response.opening
+        let response = try await responseProvider(generationMessages, .jsonObject)
+        let generatedScenario = try JSONDecoder().decode(
+            ConversationScenario.self,
+            from: Data(response.utf8)
+        )
+
+        guard generatedScenario.setting == options.conversationSetting else {
+            throw ConversationScenarioError.settingDoesNotMatchSelection
+        }
+        guard generatedScenario.destination == destination else {
+            throw ConversationScenarioError.destinationDoesNotMatchSelection
+        }
+
+        scenario = generatedScenario
+        history = [
+            .init(
+                role: .system,
+                content: .text(
+                    ConversationPromptBuilder.rolePlaySystemPrompt(
+                        scenario: generatedScenario,
+                        learningLanguage: options.learningLanguage.label,
+                        level: options.level
+                    )
+                )
+            ),
+            .init(role: .assistant, content: .text(generatedScenario.openingLine))
+        ]
+        lastTutorMessage = generatedScenario.openingLine
+        recentScenarioStore.record(generatedScenario)
+
+        let contextCard = """
+        \(generatedScenario.setting.title) · \(generatedScenario.destination.name), \(generatedScenario.destination.country)
+        \(generatedScenario.context)
+        \(generatedScenario.learnerGoal)
+        """
         return [
-            ChatBotMessage(message: response.setup, language: options.nativeLanguage.value),
-            ChatBotMessage(message: response.persona, language: options.nativeLanguage.value),
-            ChatBotMessage(message: response.opening, language: options.learningLanguage.value)
+            ChatBotMessage(message: contextCard, language: options.nativeLanguage.value),
+            ChatBotMessage(message: generatedScenario.openingLine, language: options.learningLanguage.value)
         ]
     }
     
     public func getAnswer(for userInput: String) async throws -> [ChatBotMessage]? {
-        guard let analysisResponse = try await getAnalysisResponse(for: userInput) else { return nil }
-        if analysisResponse.classification != "NATURAL" {
-            return [
-                ChatBotMessage(message: analysisResponse.feedback, language: options.nativeLanguage.value),
-                ChatBotMessage(message: analysisResponse.correction, language: options.nativeLanguage.value),
-            ]
-        }
-        let answer = replaceVariables(prompt: self.options.conversationPrompt.answer, answer: userInput)
-        self.history.append(.init(role: .user, content: .text(answer)))
-        guard let response = try await getResponse() else { return nil }
+        try await getAnswer(for: userInput, turnID: UUID())
+    }
+
+    func getAnswer(for userInput: String, turnID: UUID) async throws -> [ChatBotMessage]? {
+        let evaluationMessages = analysisMessages(for: userInput)
+        let responseProvider = self.responseProvider
+        let feedbackHandler = self.onFeedback
+
+        let userMessage = ChatCompletionParameters.Message(
+            role: .user,
+            content: .text(userInput)
+        )
+        let rolePlayMessages = self.history + [userMessage]
+        let response = try await responseProvider(rolePlayMessages, .text)
+
+        self.history = rolePlayMessages + [
+            .init(role: .assistant, content: .text(response))
+        ]
         self.lastTutorMessage = response
+
+        Task {
+            do {
+                let rawEvaluation = try await responseProvider(evaluationMessages, .jsonObject)
+                let evaluation = try JSONDecoder().decode(
+                    ConversationAnalysisResponse.self,
+                    from: Data(rawEvaluation.utf8)
+                )
+                guard let feedback = Self.feedback(
+                    from: evaluation,
+                    learnerInput: userInput,
+                    turnID: turnID
+                ) else {
+                    return
+                }
+                feedbackHandler?(feedback)
+            } catch {
+                // Evaluation is best-effort; it must not affect the role-play reply.
+            }
+        }
+
         return [
             ChatBotMessage(message: response, language: options.learningLanguage.value),
         ]
     }
     
-    private func getAnalysisResponse(for userInput: String) async throws -> ConversationAnalysisResponse? {
+    private func analysisMessages(for userInput: String) -> [ChatCompletionParameters.Message] {
         let analysis = replaceVariables(prompt: self.options.conversationAnalysisPrompt, answer: userInput)
-        let newHistory = self.history + [ .init(role: .user, content: .text(analysis)) ];
-        let response = try await ChatGptClient.client.getRawResponse(messages: newHistory, responseFormat: .jsonObject)
-        return try JSONDecoder().decode(ConversationAnalysisResponse.self, from: response.data(using: .utf8)!)
+        return self.history + [ .init(role: .user, content: .text(analysis)) ]
     }
-    
-    private func getResponse() async throws -> String? {
-        let response = try await ChatGptClient.client.getRawResponse(messages: self.history, responseFormat: .text)
-        self.history.append(.init(role: .assistant, content: .text(response)))
-        return response
+
+    private static func feedback(
+        from response: ConversationAnalysisResponse,
+        learnerInput: String,
+        turnID: UUID
+    ) -> ConversationFeedback? {
+        let classification = response.classification.uppercased()
+        guard ["CONTEXT_ERROR", "GRAMMAR_ERROR", "NON_SENSE"].contains(classification) else {
+            return nil
+        }
+
+        let summary = response.summary.trimmingCharacters(in: .whitespacesAndNewlines)
+        let explanation = response.explanation.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !summary.isEmpty, !explanation.isEmpty else { return nil }
+
+        let suggestion = response.suggestion?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let suggestionHiragana = response.suggestionHiragana?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let suggestionTranslation = response.suggestionTranslation?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return ConversationFeedback(
+            turnID: turnID,
+            learnerInput: learnerInput,
+            classification: classification,
+            summary: summary,
+            explanation: explanation,
+            suggestion: suggestion?.isEmpty == true ? nil : suggestion,
+            suggestionHiragana: suggestionHiragana?.isEmpty == true ? nil : suggestionHiragana,
+            suggestionTranslation: suggestionTranslation?.isEmpty == true ? nil : suggestionTranslation
+        )
     }
     
     func getResponseLanguage() -> String {
         return self.options.learningLanguage.value
-    }
-    
-    private func getConversationTopicResponse() async throws -> ConversationTopicResponse? {
-        let response = try await ChatGptClient.client.getRawResponse(messages: self.history, responseFormat: .jsonObject)
-        self.history.append(.init(role: .assistant, content: .text(response)))
-        return try JSONDecoder().decode(ConversationTopicResponse.self, from: response.data(using: .utf8)!)
-    }
-    
-    private func replaceVariables(prompt: String) -> String {
-        return replaceVariables(prompt: prompt, answer: nil)
     }
     
     private func replaceVariables(prompt: String, answer: String?) -> String {
@@ -82,8 +185,11 @@ class ConversationBot: ChatBot {
                      .replacingOccurrences(of: "{{.NativeLanguage}}", with: self.options.nativeLanguage.label)
                      .replacingOccurrences(of: "{{.Level}}", with: self.options.level)
                      .replacingOccurrences(of: "{{.Answer}}", with: answer ?? "")
-                     .replacingOccurrences(of: "{{.Setup}}", with: setup ?? "")
-                     .replacingOccurrences(of: "{{.Persona}}", with: persona ?? "")
+                     .replacingOccurrences(of: "{{.Setting}}", with: scenario?.setting.title ?? "")
+                     .replacingOccurrences(of: "{{.Destination}}", with: scenario.map { "\($0.destination.name), \($0.destination.country)" } ?? "")
+                     .replacingOccurrences(of: "{{.Setup}}", with: scenario?.context ?? "")
+                     .replacingOccurrences(of: "{{.Persona}}", with: scenario?.persona ?? "")
+                     .replacingOccurrences(of: "{{.LearnerGoal}}", with: scenario?.learnerGoal ?? "")
                      .replacingOccurrences(of: "{{.LastTutorMessage}}", with: lastTutorMessage ?? "")
     }
     

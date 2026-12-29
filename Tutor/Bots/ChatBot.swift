@@ -19,3 +19,8 @@ protocol ChatBot {
     func getResponseLanguage() -> String
     
 }
+
+protocol ConversationFeedbackReporting: AnyObject, ChatBot {
+    var onFeedback: ((ConversationFeedback) -> Void)? { get set }
+    func getAnswer(for userInput: String, turnID: UUID) async throws -> [ChatBotMessage]?
+}
