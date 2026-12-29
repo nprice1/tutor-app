@@ -3,6 +3,16 @@ import AVFoundation
 import SwiftOpenAI
 import Foundation
 
+private final class ConversationFeedbackStore: ObservableObject {
+    @Published private(set) var feedbackByTurnID: [UUID: ConversationFeedback] = [:]
+
+    func receive(_ feedback: ConversationFeedback) {
+        DispatchQueue.main.async {
+            self.feedbackByTurnID[feedback.turnID] = feedback
+        }
+    }
+}
+
 enum ChatMessageType {
     case system
     case user
@@ -13,7 +23,7 @@ struct ChatMessage {
     let id: UUID
     let text: String
     let type: ChatMessageType
-    let tokenizedWords: [TokenizedWord]
+    var tokenizedWords: [TokenizedWord]
     let language: String
     
     init(text: String, language: String, type: ChatMessageType) {
@@ -39,9 +49,13 @@ struct MessagingView: View {
     @State private var messageText: String = ""
     @State private var chatHistory: [ChatMessage] = []
     @State private var isLoadingMessage = true
+    @State private var conversationStartupFailed = false
+    @State private var failedConversationTurnID: UUID?
     @State private var previousChatSize = 0
     @State private var finishedPlayingMessages = false;
     @State private var autoTranscribe = false;
+    @State private var selectedFeedback: ConversationFeedback?
+    @StateObject private var feedbackStore = ConversationFeedbackStore()
     @StateObject private var audioTranscriber = AudioTranscriber()
     @StateObject private var audioSpeaker = AudioSpeaker()
     
@@ -50,13 +64,17 @@ struct MessagingView: View {
     private let autoPlayEnabled: Bool
     private let tokenizeTextEnabled: Bool
     private var autoContinueEnabled: Bool
+
+    private var isConversationBot: Bool {
+        chatBot is ConversationFeedbackReporting
+    }
     
     init(bot: ChatBot,
          tools: Tools,
          autoPlayEnabled: Bool,
-         tokenizeTextEnabled: Bool,
-         autoContinueEnabled: Bool,
-         autoTranscribe: Bool) {
+          tokenizeTextEnabled: Bool,
+          autoContinueEnabled: Bool,
+          autoTranscribe: Bool) {
         self.chatBot = bot
         self.tools = tools
         self.autoPlayEnabled = autoPlayEnabled
@@ -67,13 +85,27 @@ struct MessagingView: View {
     
     var body: some View {
         VStack {
-            chatScrollView
-            inputBar
+            if isConversationBot && chatHistory.isEmpty {
+                if conversationStartupFailed {
+                    conversationStartupRetryView
+                } else {
+                    chatScrollView
+                }
+            } else {
+                chatScrollView
+                inputBar
+                    .disabled(failedConversationTurnID != nil)
+            }
         }
         .task {
+            attachFeedbackHandler()
             if chatHistory.isEmpty {
                 await fetchInitialMessage()
             }
+        }
+        .sheet(item: $selectedFeedback) { feedback in
+            ConversationFeedbackDetailView(feedback: feedback)
+                .presentationDetents([.medium, .large])
         }
         .onChange(of: audioTranscriber.transcribedAudio) {
             self.messageText = audioTranscriber.transcribedAudio
@@ -87,6 +119,23 @@ struct MessagingView: View {
                     ForEach(chatHistory, id: \.id) { message in
                         chatBubble(for: message)
                             .id(message.id)
+                    }
+
+                    if failedConversationTurnID != nil {
+                        HStack {
+                            Text(isLoadingMessage ? "Retrying response…" : "Couldn't get a reply.")
+                                .foregroundColor(.secondary)
+                            Spacer()
+                            if !isLoadingMessage {
+                                Button("Retry response") {
+                                    Task {
+                                        await retryFailedConversationTurn()
+                                    }
+                                }
+                            }
+                        }
+                        .padding(.horizontal)
+                        .id("failed-conversation-turn")
                     }
 
                     if isLoadingMessage {
@@ -119,6 +168,11 @@ struct MessagingView: View {
                         }
                         finishedPlayingMessages = true
                     }
+                }
+            }
+            .onChange(of: failedConversationTurnID) {
+                if failedConversationTurnID != nil {
+                    value.scrollTo("failed-conversation-turn", anchor: .bottom)
                 }
             }
             .onChange(of: finishedPlayingMessages) {
@@ -156,6 +210,29 @@ struct MessagingView: View {
         }
     }
 
+    private var conversationStartupRetryView: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "arrow.clockwise.circle")
+                .font(.largeTitle)
+                .foregroundColor(.secondary)
+
+            Text("Couldn't start this conversation")
+                .font(.headline)
+
+            Text("Please try again.")
+                .foregroundColor(.secondary)
+
+            Button("Retry") {
+                Task {
+                    await fetchInitialMessage()
+                }
+            }
+            .buttonStyle(.borderedProminent)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding()
+    }
+
     @ViewBuilder
     private func chatBubble(for message: ChatMessage) -> some View {
         if message.type == .system {
@@ -170,10 +247,32 @@ struct MessagingView: View {
                 }
             )
         } else {
-            MessageView(
-                text: message.text,
-                tokenizedWords: message.tokenizedWords,
-                isCurrentUser: message.type == .user
+            VStack(alignment: message.type == .user ? .trailing : .leading, spacing: 4) {
+                MessageView(
+                    text: message.text,
+                    tokenizedWords: message.tokenizedWords,
+                    isCurrentUser: message.type == .user
+                )
+
+                if message.type == .user,
+                   let feedback = feedbackStore.feedbackByTurnID[message.id] {
+                    VStack(alignment: .trailing, spacing: 3) {
+                        Text(feedback.summary)
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+
+                        Button("View feedback") {
+                            selectedFeedback = feedback
+                        }
+                        .font(.caption)
+                    }
+                    .padding(.horizontal)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            }
+            .frame(
+                maxWidth: .infinity,
+                alignment: message.type == .user ? .trailing : .leading
             )
         }
     }
@@ -214,6 +313,7 @@ struct MessagingView: View {
                 .foregroundColor(.white)
                 .clipShape(Circle())
         }
+        .disabled(isLoadingMessage)
         .padding(.leading, 8)
     }
 
@@ -270,48 +370,135 @@ struct MessagingView: View {
         .padding(.leading, 8)
     }
     
+    @MainActor
     private func fetchInitialMessage() async {
-        DispatchQueue.main.async {
-            isLoadingMessage = true
-        }
+        let deferTokenization = isConversationBot
+        isLoadingMessage = true
+        conversationStartupFailed = false
+
         let messages = await getSystemResponse(fetchMessagesFunction: {
             let prompt = try await chatBot.getInitialPrompt()
+            if isConversationBot {
+                return prompt
+            }
             if let prompt {
                 return prompt
             } else {
                 return []
             }
-        })
-        DispatchQueue.main.async {
-            chatHistory += messages
+        }, deferTokenization: deferTokenization)
+
+        if isConversationBot &&
+            (messages.isEmpty || messages.contains(where: { $0.type == .error })) {
+            conversationStartupFailed = true
             isLoadingMessage = false
+            return
+        }
+
+        chatHistory += messages
+        isLoadingMessage = false
+        if deferTokenization {
+            tokenizeMessages(messages)
+        }
+    }
+
+    private func attachFeedbackHandler() {
+        guard let feedbackBot = chatBot as? ConversationFeedbackReporting else { return }
+        let feedbackStore = self.feedbackStore
+        feedbackBot.onFeedback = { [weak feedbackStore] feedback in
+            feedbackStore?.receive(feedback)
         }
     }
     
+    @MainActor
     private func sendMessage() async {
+        guard !isLoadingMessage, failedConversationTurnID == nil else { return }
+
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        DispatchQueue.main.async {
-            chatHistory.append(ChatMessage(text: messageText, language: chatBot.getResponseLanguage(), type: ChatMessageType.user))
-            isLoadingMessage = true
-            messageText = ""
-        }
+        let userInput = messageText
+        let userMessage = ChatMessage(
+            text: userInput,
+            language: chatBot.getResponseLanguage(),
+            type: .user
+        )
+        chatHistory.append(userMessage)
+        isLoadingMessage = true
+        messageText = ""
+
+        let deferTokenization = chatBot is ConversationFeedbackReporting
         let messages = await getSystemResponse(fetchMessagesFunction: {
-            try await chatBot.getAnswer(for: messageText)
-        })
-        DispatchQueue.main.async {
+            if let feedbackBot = chatBot as? ConversationFeedbackReporting {
+                return try await feedbackBot.getAnswer(for: userInput, turnID: userMessage.id)
+            }
+            return try await chatBot.getAnswer(for: userInput)
+        }, deferTokenization: deferTokenization)
+        if isConversationBot && messages.contains(where: { $0.type == .error }) {
+            failedConversationTurnID = userMessage.id
+        } else {
             chatHistory += messages
-            isLoadingMessage = false
+            if isConversationBot {
+                failedConversationTurnID = nil
+            }
+        }
+        isLoadingMessage = false
+        if deferTokenization {
+            tokenizeMessages(messages)
         }
     }
+
+    @MainActor
+    private func retryFailedConversationTurn() async {
+        guard
+            !isLoadingMessage,
+            let turnID = failedConversationTurnID,
+            let userMessage = chatHistory.first(where: { $0.id == turnID }),
+            let feedbackBot = chatBot as? ConversationFeedbackReporting
+        else {
+            return
+        }
+
+        isLoadingMessage = true
+        let messages = await getSystemResponse(fetchMessagesFunction: {
+            try await feedbackBot.getAnswer(for: userMessage.text, turnID: userMessage.id)
+        }, deferTokenization: true)
+
+        guard !messages.contains(where: { $0.type == .error }) else {
+            isLoadingMessage = false
+            return
+        }
+
+        chatHistory += messages
+        failedConversationTurnID = nil
+        isLoadingMessage = false
+        tokenizeMessages(messages)
+    }
     
-    private func getSystemResponse(fetchMessagesFunction: @escaping () async throws -> [ChatBotMessage]?) async -> [ChatMessage] {
+    private func tokenizeMessages(_ messages: [ChatMessage]) {
+        for message in messages where
+            message.type == .system && message.language == options.learningLanguage.value {
+            Task { @MainActor in
+                guard let words = try? await tools.getTokenizedResponse(response: message.text),
+                      let index = chatHistory.firstIndex(where: { $0.id == message.id }) else {
+                    return
+                }
+                chatHistory[index].tokenizedWords = words
+            }
+        }
+    }
+
+    private func getSystemResponse(
+        fetchMessagesFunction: @escaping () async throws -> [ChatBotMessage]?,
+        deferTokenization: Bool = false
+    ) async -> [ChatMessage] {
         do {
             let messages = try await fetchMessagesFunction()
             if let messages {
                 var chatMessages: [ChatMessage] = []
                 for message in messages {
                     let shouldTokenize = tokenizeTextEnabled && message.language == options.learningLanguage.value
-                    let tokenizedWords = shouldTokenize ? try await self.tools.getTokenizedResponse(response: message.message) : nil
+                    let tokenizedWords = shouldTokenize && !deferTokenization
+                        ? try await self.tools.getTokenizedResponse(response: message.message)
+                        : nil
                     let chatMessage = ChatMessage(text: message.message, language: message.language, type: .system, tokenizedWords: tokenizedWords ?? [])
                     chatMessages.append(chatMessage)
                 }
@@ -343,6 +530,77 @@ struct MessagingView: View {
         self.autoTranscribe = !autoTranscribe
     }
 
+}
+
+private struct ConversationFeedbackDetailView: View {
+    @Environment(\.dismiss) private var dismiss
+
+    let feedback: ConversationFeedback
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Your response")
+                            .font(.headline)
+                        Text(feedback.learnerInput)
+                    }
+
+                    Divider()
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(feedback.classification.replacingOccurrences(of: "_", with: " ").capitalized)
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                        Text(feedback.summary)
+                            .font(.headline)
+                        Text(feedback.explanation)
+                    }
+
+                    if let suggestion = feedback.suggestion {
+                        Divider()
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(suggestionTitle)
+                                .font(.headline)
+                            Text(suggestion)
+
+                            if let hiragana = feedback.suggestionHiragana {
+                                Text("Hiragana")
+                                    .font(.subheadline)
+                                    .foregroundColor(.secondary)
+                                Text(hiragana)
+                            }
+
+                            if let translation = feedback.suggestionTranslation {
+                                Text("Translation")
+                                    .font(.subheadline)
+                                    .foregroundColor(.secondary)
+                                Text(translation)
+                            }
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+            }
+            .navigationTitle("Feedback")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") {
+                        dismiss()
+                    }
+                }
+            }
+        }
+    }
+
+    private var suggestionTitle: String {
+        feedback.classification == "GRAMMAR_ERROR"
+            ? "Suggested correction"
+            : "One possible reply"
+    }
 }
 
 struct MessagingView_Previews: PreviewProvider {

@@ -36,17 +36,15 @@
 		A85EA76B2E073AD100690264 /* TokenWrapLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A85EA76A2E073AD100690264 /* TokenWrapLayout.swift */; };
 		A85F5B782E04B5BB000CEFD8 /* WordDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A85F5B772E04B5BB000CEFD8 /* WordDetailSheet.swift */; };
 		A8D276A22E4A8700002B58D0 /* ListeningPracticeBot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8D276A12E4A8700002B58D0 /* ListeningPracticeBot.swift */; };
+		B8A4E3D12F01000100A1B2C3 /* ConversationScenarioTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8A4E3D02F01000100A1B2C3 /* ConversationScenarioTests.swift */; };
+		C9B5F4E12F01000100A1B2C3 /* ConversationModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9B5F4E02F01000100A1B2C3 /* ConversationModels.swift */; };
+		D0C6E5F12F01000100A1B2C3 /* RecentConversationScenarioStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C6E5F02F01000100A1B2C3 /* RecentConversationScenarioStore.swift */; };
+		E1D7F6A12F01000100A1B2C3 /* ConversationPromptBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1D7F6A02F01000100A1B2C3 /* ConversationPromptBuilder.swift */; };
+		F2E8A7B12F01000100A1B2C3 /* ConversationSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2E8A7B02F01000100A1B2C3 /* ConversationSetupView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
 		1D25F7522C9236620044801B /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 1D25F7392C92365F0044801B /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 1D25F7402C92365F0044801B;
-			remoteInfo = Tutor;
-		};
-		1D25F75C2C9236620044801B /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 1D25F7392C92365F0044801B /* Project object */;
 			proxyType = 1;
@@ -63,7 +61,6 @@
 		1D25F7482C9236610044801B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		1D25F74B2C9236610044801B /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		1D25F7512C9236620044801B /* TutorTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TutorTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		1D25F75B2C9236620044801B /* TutorUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TutorUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		1D25F76E2C9238850044801B /* MessagingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagingView.swift; sourceTree = "<group>"; };
 		1D25F7702C9239AD0044801B /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		1D25F7722C923A480044801B /* Options.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Options.swift; sourceTree = "<group>"; };
@@ -82,9 +79,15 @@
 		1DD5A7252CFE464E00852C21 /* GoogleClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleClient.swift; sourceTree = "<group>"; };
 		1DFEBC8A2C93713C009ADCB2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		1DFEBC8B2C938829009ADCB2 /* ChatGptClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatGptClient.swift; sourceTree = "<group>"; };
+		A84A554730E30F8E009DAEAC /* Tutor.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = Tutor.xctestplan; sourceTree = "<group>"; };
 		A85EA76A2E073AD100690264 /* TokenWrapLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenWrapLayout.swift; sourceTree = "<group>"; };
 		A85F5B772E04B5BB000CEFD8 /* WordDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordDetailSheet.swift; sourceTree = "<group>"; };
 		A8D276A12E4A8700002B58D0 /* ListeningPracticeBot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListeningPracticeBot.swift; sourceTree = "<group>"; };
+		B8A4E3D02F01000100A1B2C3 /* ConversationScenarioTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationScenarioTests.swift; sourceTree = "<group>"; };
+		C9B5F4E02F01000100A1B2C3 /* ConversationModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationModels.swift; sourceTree = "<group>"; };
+		D0C6E5F02F01000100A1B2C3 /* RecentConversationScenarioStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentConversationScenarioStore.swift; sourceTree = "<group>"; };
+		E1D7F6A02F01000100A1B2C3 /* ConversationPromptBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationPromptBuilder.swift; sourceTree = "<group>"; };
+		F2E8A7B02F01000100A1B2C3 /* ConversationSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationSetupView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -101,13 +104,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		1D25F74E2C9236620044801B /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		1D25F7582C9236620044801B /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -134,7 +130,9 @@
 		1D25F7382C92365F0044801B = {
 			isa = PBXGroup;
 			children = (
+				A84A554730E30F8E009DAEAC /* Tutor.xctestplan */,
 				1D25F7432C92365F0044801B /* Tutor */,
+				B8A4E3D22F01000100A1B2C3 /* TutorTests */,
 				1D25F7422C92365F0044801B /* Products */,
 			);
 			sourceTree = "<group>";
@@ -144,7 +142,6 @@
 			children = (
 				1D25F7412C92365F0044801B /* Tutor.app */,
 				1D25F7512C9236620044801B /* TutorTests.xctest */,
-				1D25F75B2C9236620044801B /* TutorUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -162,6 +159,10 @@
 				1D25F7762C92541A0044801B /* Config.xcconfig */,
 				1D25F7702C9239AD0044801B /* HomeView.swift */,
 				1D25F7722C923A480044801B /* Options.swift */,
+				C9B5F4E02F01000100A1B2C3 /* ConversationModels.swift */,
+				D0C6E5F02F01000100A1B2C3 /* RecentConversationScenarioStore.swift */,
+				E1D7F6A02F01000100A1B2C3 /* ConversationPromptBuilder.swift */,
+				F2E8A7B02F01000100A1B2C3 /* ConversationSetupView.swift */,
 				1D247C392CD2E01000E63B77 /* Bots */,
 				1DFEBC8B2C938829009ADCB2 /* ChatGptClient.swift */,
 				1DD5A7252CFE464E00852C21 /* GoogleClient.swift */,
@@ -182,6 +183,14 @@
 				1D25F74B2C9236610044801B /* Preview Assets.xcassets */,
 			);
 			path = "Preview Content";
+			sourceTree = "<group>";
+		};
+		B8A4E3D22F01000100A1B2C3 /* TutorTests */ = {
+			isa = PBXGroup;
+			children = (
+				B8A4E3D02F01000100A1B2C3 /* ConversationScenarioTests.swift */,
+			);
+			path = TutorTests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -227,24 +236,6 @@
 			productReference = 1D25F7512C9236620044801B /* TutorTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		1D25F75A2C9236620044801B /* TutorUITests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 1D25F76B2C9236620044801B /* Build configuration list for PBXNativeTarget "TutorUITests" */;
-			buildPhases = (
-				1D25F7572C9236620044801B /* Sources */,
-				1D25F7582C9236620044801B /* Frameworks */,
-				1D25F7592C9236620044801B /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				1D25F75D2C9236620044801B /* PBXTargetDependency */,
-			);
-			name = TutorUITests;
-			productName = TutorUITests;
-			productReference = 1D25F75B2C9236620044801B /* TutorUITests.xctest */;
-			productType = "com.apple.product-type.bundle.ui-testing";
-		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -259,10 +250,6 @@
 						CreatedOnToolsVersion = 15.4;
 					};
 					1D25F7502C9236620044801B = {
-						CreatedOnToolsVersion = 15.4;
-						TestTargetID = 1D25F7402C92365F0044801B;
-					};
-					1D25F75A2C9236620044801B = {
 						CreatedOnToolsVersion = 15.4;
 						TestTargetID = 1D25F7402C92365F0044801B;
 					};
@@ -287,7 +274,6 @@
 			targets = (
 				1D25F7402C92365F0044801B /* Tutor */,
 				1D25F7502C9236620044801B /* TutorTests */,
-				1D25F75A2C9236620044801B /* TutorUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -303,13 +289,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		1D25F74F2C9236620044801B /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		1D25F7592C9236620044801B /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -337,6 +316,10 @@
 				1D2CFF762C9A4EF8008C341C /* MessageView.swift in Sources */,
 				1DFEBC8C2C938829009ADCB2 /* ChatGptClient.swift in Sources */,
 				1D25F7732C923A480044801B /* Options.swift in Sources */,
+				C9B5F4E12F01000100A1B2C3 /* ConversationModels.swift in Sources */,
+				D0C6E5F12F01000100A1B2C3 /* RecentConversationScenarioStore.swift in Sources */,
+				E1D7F6A12F01000100A1B2C3 /* ConversationPromptBuilder.swift in Sources */,
+				F2E8A7B12F01000100A1B2C3 /* ConversationSetupView.swift in Sources */,
 				1D4A017C2C94BA6F00C5D85E /* ChatBot.swift in Sources */,
 				1DD5A7262CFE464E00852C21 /* GoogleClient.swift in Sources */,
 				A85EA76B2E073AD100690264 /* TokenWrapLayout.swift in Sources */,
@@ -352,13 +335,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		1D25F7572C9236620044801B /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
+				B8A4E3D12F01000100A1B2C3 /* ConversationScenarioTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -369,11 +346,6 @@
 			isa = PBXTargetDependency;
 			target = 1D25F7402C92365F0044801B /* Tutor */;
 			targetProxy = 1D25F7522C9236620044801B /* PBXContainerItemProxy */;
-		};
-		1D25F75D2C9236620044801B /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 1D25F7402C92365F0044801B /* Tutor */;
-			targetProxy = 1D25F75C2C9236620044801B /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -510,6 +482,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Tutor/Info.plist;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Record spoken audio in learning language";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -542,6 +515,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Tutor/Info.plist;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Record spoken audio in learning language";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -568,6 +542,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 26UH7GHSSS;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
 				MARKETING_VERSION = 1.0;
@@ -587,6 +562,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 26UH7GHSSS;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
 				MARKETING_VERSION = 1.0;
@@ -596,40 +572,6 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Tutor.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Tutor";
-			};
-			name = Release;
-		};
-		1D25F76C2C9236620044801B /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.nolanprice.TutorUITests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = Tutor;
-			};
-			name = Debug;
-		};
-		1D25F76D2C9236620044801B /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.nolanprice.TutorUITests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = Tutor;
 			};
 			name = Release;
 		};
@@ -659,15 +601,6 @@
 			buildConfigurations = (
 				1D25F7692C9236620044801B /* Debug */,
 				1D25F76A2C9236620044801B /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		1D25F76B2C9236620044801B /* Build configuration list for PBXNativeTarget "TutorUITests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				1D25F76C2C9236620044801B /* Debug */,
-				1D25F76D2C9236620044801B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -20,16 +20,13 @@ struct Prompt {
     let replacements: [String]
 }
 
-struct ConversationTopicResponse: Codable {
-    let setup: String
-    let opening: String
-    let persona: String
-}
-
 struct ConversationAnalysisResponse: Codable {
     let classification: String
-    let feedback: String
-    let correction: String
+    let summary: String
+    let explanation: String
+    let suggestion: String?
+    let suggestionHiragana: String?
+    let suggestionTranslation: String?
 }
 
 struct ExercisePrompt: Codable {
@@ -71,65 +68,43 @@ class Options: ObservableObject {
     @Published var learningLanguage: LanguageOption = languages[1]
     @Published var nativeLanguage: LanguageOption = languages[0]
     @Published var level: String = "intermediate"
-    @Published var conversationPrompt: Prompt = Prompt(
-        answer: """
-        {{.Answer}}
-            
-        IMPORTANT: When you respond, please respond like a person: short and concise responses that maintain the flow of the conversation.
-        DO NOT ANSWER LIKE A ROBOT, this is meant for real conversation practice. Focus on maintaining human like conversations.
-        """,
-        initialize: """
-        Generate ONE new conversation topic.
+    @Published var conversationSetting: TravelSetting = .foodAndCafes
+    @Published var destinationNameOverride: String = ""
+    @Published var destinationCountryOverride: String = ""
 
-        Rules:
-        - Everyday real-life situation
-        - Not about language learning
-        - Not a classroom or study context
-        - Not dramatic or fantasy
-        - Something two people might casually talk about
-        - Short and simple setup
+    var defaultConversationDestination: TravelDestination? {
+        ConversationDestinationResolver.resolve(
+            languageCode: learningLanguage.value,
+            override: nil
+        )
+    }
 
-        Return JSON with:
-        {
-          "setup": "1–2 sentences explaining the situation in English",
-          "opening": "first line spoken in natural {{.LearningLanguage}}",
-          "persona": "who the tutor is (friend, coworker, clerk, etc.)"
-        }
-        
-        Example:
-        {
-          "setup": "You're having lunch with a coworker. They recently went on a short trip.",
-          "opening": "この前の週末、ちょっと京都に行ってきたんだけどさ。",
-          "persona": "coworker"
+    var resolvedConversationDestination: TravelDestination? {
+        let name = destinationNameOverride.trimmingCharacters(in: .whitespacesAndNewlines)
+        let country = destinationCountryOverride.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard !name.isEmpty || !country.isEmpty else {
+            return defaultConversationDestination
         }
 
-        """,
-        system: """
-        You generate realistic, everyday conversation scenarios
-        for {{.LearningLanguage}} listening practice.
+        if let defaultDestination = defaultConversationDestination {
+            return TravelDestination(
+                name: name.isEmpty ? defaultDestination.name : name,
+                country: country.isEmpty ? defaultDestination.country : country
+            )
+        }
 
-        You are NOT a teacher.
-        You do NOT explain language.
-        You speak and think like a native {{.LearningLanguage}} person.
+        guard !name.isEmpty, !country.isEmpty else { return nil }
+        return TravelDestination(name: name, country: country)
+    }
 
-        Conversations must feel natural, casual, and human.
-        They must NOT feel like an AI or a lesson.
-
-        You always follow the output format exactly.
-        """,
-        replacements: [
-            "{{.LearningLanguage}}",
-            "{{.NativeLanguage}}",
-            "{{.Answer}}",
-            "{{.Setup}}",
-            "{{.Persona}}",
-            "{{.Answer}}"
-        ]
-    )
     @Published var conversationAnalysisPrompt: String = """
         Conversation context:
+        - Setting: {{.Setting}}
+        - Destination: {{.Destination}}
         - Situation: {{.Setup}}
         - Persona: {{.Persona}}
+        - Learner's practical goal: {{.LearnerGoal}}
         - Last tutor message ({{.LearningLanguage}}):
         "{{.LastTutorMessage}}"
 
@@ -144,39 +119,28 @@ class Options: ObservableObject {
         - NON_SENSE: does not make sense in this conversation
 
         Rules:
-        - Be lenient unless meaning is wrong
-        - Do NOT teach in {{.LearningLanguage}}
-        - {{.NativeLanguage}} is used ONLY for explanations
-        - {{.LearningLanguage}} replies must sound natural, not like a textbook
+        - Evaluate the learner's language independently from the role-play response.
+        - Be lenient: do not classify an understandable, valid, or merely unexpected reply as an error.
+        - Use NON_SENSE only when you cannot identify a plausible meaning; do not invent what the learner intended.
+        - For GRAMMAR_ERROR, identify the specific word, particle, or construction that needs work.
+        - For CONTEXT_ERROR, refer to the last tutor line and explain specifically why the reply does not fit.
+        - For NON_SENSE, say what could not be understood. Avoid generic feedback such as "that doesn't make sense."
+        - Write summary and explanation in {{.NativeLanguage}}. Write suggestion in {{.LearningLanguage}}.
+        - Write suggestionTranslation in {{.NativeLanguage}}.
+        - If the learning language is Japanese, provide suggestionHiragana as the complete suggestion written in hiragana (including particles and verb endings). Otherwise leave suggestionHiragana empty.
+        - Suggest a corrected version only when the intended meaning is reasonably clear.
+        - If intent is unclear, suggestion may be one possible reply to the last tutor line, clearly not a correction of the learner's intent.
+        - If suggestion is empty, leave suggestionHiragana and suggestionTranslation empty too.
+        - For NATURAL or UNDERSTANDABLE, leave summary, explanation, suggestion, suggestionHiragana, and suggestionTranslation empty.
 
         Return JSON:
         {
           "classification": "NATURAL | UNDERSTANDABLE | CONTEXT_ERROR | GRAMMAR_ERROR | NON_SENSE",
-          "feedback": "empty if NATURAL or UNDERSTANDABLE",
-          "correction": "only if correction is needed",
-        }
-
-        Examples: 
-        
-        Natural:
-        {
-          "classification": "NATURAL",
-          "feedback": "",
-          "correction": ""
-        }
-
-        Grammar error:
-        {
-          "classification": "GRAMMAR_ERROR",
-          "feedback": "You're very close. When talking about an experience, use 「行くのは」 instead of 「行くは」.",
-          "correction": "京都に行くのは楽しかった。"
-        }
-
-        Nonsense:
-        {
-          "classification": "NON_SENSE",
-          "feedback": "That response doesn't really fit the conversation. Try reacting to the trip or asking a question about it.",
-          "correction": ""
+          "summary": "A short, specific native-language summary, or empty",
+          "explanation": "A detailed, specific native-language explanation, or empty",
+          "suggestion": "A corrected or possible natural phrase in the learning language, or empty",
+          "suggestionHiragana": "The suggestion fully in hiragana if learning Japanese; otherwise empty",
+          "suggestionTranslation": "A natural translation of the suggestion in the native language, or empty"
         }
     """
     @Published var translationPrompt: Prompt = Prompt(

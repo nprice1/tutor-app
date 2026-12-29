@@ -39,7 +39,7 @@ struct HomeView: View {
                                 .padding(.top, 5)
                         }
                     }
-                    
+
                     NavigationLink(
                         destination: MessagingView(
                             bot: TranslationBot(
@@ -143,16 +143,7 @@ struct HomeView: View {
                     }
                     
                     NavigationLink(
-                        destination: MessagingView(
-                            bot: ConversationBot(
-                                options: options,
-                            ),
-                            tools: Tools(options: options),
-                            autoPlayEnabled: true,
-                            tokenizeTextEnabled: true,
-                            autoContinueEnabled: false,
-                            autoTranscribe: true,
-                        )
+                        destination: ConversationSetupView(options: options)
                     ) {
                         Text("Start Conversation")
                             .frame(maxWidth: .infinity)

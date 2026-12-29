@@ -1,0 +1,36 @@
+{
+  "configurations" : [
+    {
+      "id" : "AC05A1CF-7987-4B32-8DF3-BD64DC20F437",
+      "name" : "Test Scheme Action",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "environmentVariableEntries" : [
+      {
+        "key" : "CG_NUMERICS_SHOW_BACKTRACE",
+        "value" : "YES"
+      }
+    ],
+    "performanceAntipatternCheckerEnabled" : true,
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:Tutor.xcodeproj",
+      "identifier" : "1D25F7402C92365F0044801B",
+      "name" : "Tutor"
+    }
+  },
+  "testTargets" : [
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Tutor.xcodeproj",
+        "identifier" : "1D25F7502C9236620044801B",
+        "name" : "TutorTests"
+      }
+    }
+  ],
+  "version" : 1
+}
