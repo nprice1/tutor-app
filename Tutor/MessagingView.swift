@@ -49,8 +49,8 @@ struct MessagingView: View {
     @State private var messageText: String = ""
     @State private var chatHistory: [ChatMessage] = []
     @State private var isLoadingMessage = true
-    @State private var conversationStartupFailed = false
-    @State private var failedConversationTurnID: UUID?
+    @State private var retryableBotStartupFailed = false
+    @State private var failedRetryableTurnID: UUID?
     @State private var previousChatSize = 0
     @State private var finishedPlayingMessages = false;
     @State private var autoTranscribe = false;
@@ -67,6 +67,10 @@ struct MessagingView: View {
 
     private var isConversationBot: Bool {
         chatBot is ConversationFeedbackReporting
+    }
+
+    private var isRetryableBot: Bool {
+        chatBot is RetryableChatBot
     }
     
     init(bot: ChatBot,
@@ -85,16 +89,16 @@ struct MessagingView: View {
     
     var body: some View {
         VStack {
-            if isConversationBot && chatHistory.isEmpty {
-                if conversationStartupFailed {
-                    conversationStartupRetryView
+            if isRetryableBot && chatHistory.isEmpty {
+                if retryableBotStartupFailed {
+                    retryableBotStartupRetryView
                 } else {
                     chatScrollView
                 }
             } else {
                 chatScrollView
                 inputBar
-                    .disabled(failedConversationTurnID != nil)
+                    .disabled(failedRetryableTurnID != nil)
             }
         }
         .task {
@@ -121,7 +125,7 @@ struct MessagingView: View {
                             .id(message.id)
                     }
 
-                    if failedConversationTurnID != nil {
+                    if failedRetryableTurnID != nil {
                         HStack {
                             Text(isLoadingMessage ? "Retrying response…" : "Couldn't get a reply.")
                                 .foregroundColor(.secondary)
@@ -129,13 +133,13 @@ struct MessagingView: View {
                             if !isLoadingMessage {
                                 Button("Retry response") {
                                     Task {
-                                        await retryFailedConversationTurn()
+                                        await retryFailedRetryableTurn()
                                     }
                                 }
                             }
                         }
                         .padding(.horizontal)
-                        .id("failed-conversation-turn")
+                        .id("failed-retryable-turn")
                     }
 
                     if isLoadingMessage {
@@ -170,9 +174,9 @@ struct MessagingView: View {
                     }
                 }
             }
-            .onChange(of: failedConversationTurnID) {
-                if failedConversationTurnID != nil {
-                    value.scrollTo("failed-conversation-turn", anchor: .bottom)
+            .onChange(of: failedRetryableTurnID) {
+                if failedRetryableTurnID != nil {
+                    value.scrollTo("failed-retryable-turn", anchor: .bottom)
                 }
             }
             .onChange(of: finishedPlayingMessages) {
@@ -210,13 +214,13 @@ struct MessagingView: View {
         }
     }
 
-    private var conversationStartupRetryView: some View {
+    private var retryableBotStartupRetryView: some View {
         VStack(spacing: 16) {
             Image(systemName: "arrow.clockwise.circle")
                 .font(.largeTitle)
                 .foregroundColor(.secondary)
 
-            Text("Couldn't start this conversation")
+            Text("Couldn't start this practice session")
                 .font(.headline)
 
             Text("Please try again.")
@@ -374,7 +378,7 @@ struct MessagingView: View {
     private func fetchInitialMessage() async {
         let deferTokenization = isConversationBot
         isLoadingMessage = true
-        conversationStartupFailed = false
+        retryableBotStartupFailed = false
 
         let messages = await getSystemResponse(fetchMessagesFunction: {
             let prompt = try await chatBot.getInitialPrompt()
@@ -388,9 +392,9 @@ struct MessagingView: View {
             }
         }, deferTokenization: deferTokenization)
 
-        if isConversationBot &&
+        if isRetryableBot &&
             (messages.isEmpty || messages.contains(where: { $0.type == .error })) {
-            conversationStartupFailed = true
+            retryableBotStartupFailed = true
             isLoadingMessage = false
             return
         }
@@ -412,7 +416,7 @@ struct MessagingView: View {
     
     @MainActor
     private func sendMessage() async {
-        guard !isLoadingMessage, failedConversationTurnID == nil else { return }
+        guard !isLoadingMessage, failedRetryableTurnID == nil else { return }
 
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         let userInput = messageText
@@ -427,17 +431,17 @@ struct MessagingView: View {
 
         let deferTokenization = chatBot is ConversationFeedbackReporting
         let messages = await getSystemResponse(fetchMessagesFunction: {
-            if let feedbackBot = chatBot as? ConversationFeedbackReporting {
-                return try await feedbackBot.getAnswer(for: userInput, turnID: userMessage.id)
+            if let retryableBot = chatBot as? RetryableChatBot {
+                return try await retryableBot.getAnswer(for: userInput, turnID: userMessage.id)
             }
             return try await chatBot.getAnswer(for: userInput)
         }, deferTokenization: deferTokenization)
-        if isConversationBot && messages.contains(where: { $0.type == .error }) {
-            failedConversationTurnID = userMessage.id
+        if isRetryableBot && messages.contains(where: { $0.type == .error }) {
+            failedRetryableTurnID = userMessage.id
         } else {
             chatHistory += messages
-            if isConversationBot {
-                failedConversationTurnID = nil
+            if isRetryableBot {
+                failedRetryableTurnID = nil
             }
         }
         isLoadingMessage = false
@@ -447,19 +451,19 @@ struct MessagingView: View {
     }
 
     @MainActor
-    private func retryFailedConversationTurn() async {
+    private func retryFailedRetryableTurn() async {
         guard
             !isLoadingMessage,
-            let turnID = failedConversationTurnID,
+            let turnID = failedRetryableTurnID,
             let userMessage = chatHistory.first(where: { $0.id == turnID }),
-            let feedbackBot = chatBot as? ConversationFeedbackReporting
+            let retryableBot = chatBot as? RetryableChatBot
         else {
             return
         }
 
         isLoadingMessage = true
         let messages = await getSystemResponse(fetchMessagesFunction: {
-            try await feedbackBot.getAnswer(for: userMessage.text, turnID: userMessage.id)
+            try await retryableBot.getAnswer(for: userMessage.text, turnID: userMessage.id)
         }, deferTokenization: true)
 
         guard !messages.contains(where: { $0.type == .error }) else {
@@ -468,7 +472,7 @@ struct MessagingView: View {
         }
 
         chatHistory += messages
-        failedConversationTurnID = nil
+        failedRetryableTurnID = nil
         isLoadingMessage = false
         tokenizeMessages(messages)
     }
