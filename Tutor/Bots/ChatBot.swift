@@ -20,7 +20,10 @@ protocol ChatBot {
     
 }
 
-protocol ConversationFeedbackReporting: AnyObject, ChatBot {
-    var onFeedback: ((ConversationFeedback) -> Void)? { get set }
+protocol RetryableChatBot: ChatBot {
     func getAnswer(for userInput: String, turnID: UUID) async throws -> [ChatBotMessage]?
+}
+
+protocol ConversationFeedbackReporting: AnyObject, RetryableChatBot {
+    var onFeedback: ((ConversationFeedback) -> Void)? { get set }
 }
